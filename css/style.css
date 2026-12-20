@@ -539,7 +539,6 @@ html.dark-theme-preload body footer {
   color: var(--text-main);
   border-color: var(--border-color);
 }
-/* ===== ЛР №17: панель керування каталогом ===== */
 .catalog-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -577,7 +576,6 @@ html.dark-theme-preload body footer {
   font-size: 14px;
 }
 
-/* ===== ЛР №17: пагінація ===== */
 .pagination {
   display: flex;
   justify-content: center;
