@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
+    
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/form.css">
+    <link rel="icon" href="data:,">
     <script>
         (function () {
             const savedTheme = localStorage.getItem('techshop_theme');
@@ -167,6 +169,8 @@
         <button type="submit">Підписатися</button>
     </form>
 </footer>
+<!-- ЛР №18: підключення сервісу перед main.js -->
+<script src="js/orderService.js"></script>
 <script src="js/main.js" type="module"></script>
 <script>
     const menuToggle = document.querySelector('.menu-toggle');
@@ -211,10 +215,41 @@
                     <input type="text" id="orderPromo" name="orderPromo" placeholder="Введіть SALE10 для знижки 10%" style="width: 100%; padding: 8px; box-sizing: border-box;">
                 </div>
 
+                <!-- ЛР №18: додаткові поля доставки, оплати та коментаря -->
+                <div class="form-row" style="margin-bottom: 12px;">
+                    <label for="deliveryCity" style="display: block; margin-bottom: 4px;">Місто доставки:</label>
+                    <input type="text" id="deliveryCity" name="delivery_city" placeholder="Київ" required style="width: 100%; padding: 8px; box-sizing: border-box;">
+                </div>
+
+                <div class="form-row" style="margin-bottom: 12px;">
+                    <label for="deliveryBranch" style="display: block; margin-bottom: 4px;">Номер відділення:</label>
+                    <input type="number" id="deliveryBranch" name="delivery_branch" min="1" placeholder="12" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                </div>
+
+                <div class="form-row" style="margin-bottom: 12px;">
+                    <label for="paymentType" style="display: block; margin-bottom: 4px;">Спосіб оплати:</label>
+                    <select id="paymentType" name="payment_type" style="width: 100%; padding: 8px; box-sizing: border-box;">
+                        <option value="card_online">Карткою онлайн</option>
+                        <option value="cash_on_delivery">Оплата при отриманні</option>
+                        <option value="apple_pay">Apple Pay</option>
+                    </select>
+                </div>
+
+                <div class="form-row" style="margin-bottom: 16px;">
+                    <label for="orderComment" style="display: block; margin-bottom: 4px;">Коментар до замовлення:</label>
+                    <textarea id="orderComment" name="order_comment" rows="2" placeholder="Необов'язково" style="width: 100%; padding: 8px; box-sizing: border-box;"></textarea>
+                </div>
+
                 <button type="submit" id="btnPlaceOrder" style="width: 100%; padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px;">
                     Підтвердити замовлення
                 </button>
             </form>
+
+            <!-- ЛР №18: прев'ю DTO -->
+            <details class="dto-preview-box">
+                <summary>Попередній перегляд DTO для бекенда (JSON)</summary>
+                <pre id="dtoPreviewOutput" class="dto-preview-code">Оформіть замовлення, щоб побачити DTO...</pre>
+            </details>
         </div>
     </div>
 </div>

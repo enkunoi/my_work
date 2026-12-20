@@ -250,27 +250,47 @@ function updateUI() {
     renderCartItems();
 }
 
+function toCartItemSnapshot(product) {
+    const { description, rating, ...cleanFields } = product;
+    return {
+        ...cleanFields,
+        quantity: 1,
+    };
+}
+
+function updateCartQuantityImmutable(currentCart, productId, delta) {
+    return currentCart
+        .map((item) => {
+            if (item.id !== productId) {
+                return item;
+            }
+            return {
+                ...item,
+                quantity: item.quantity + delta,
+            };
+        })
+        .filter((item) => item.quantity > 0);
+}
+
 function addToCart(product) {
     if (!product) return;
 
     const existingItem = cart.find((item) => item.id === product.id);
     if (existingItem) {
-        existingItem.quantity += 1;
+        cart = updateCartQuantityImmutable(cart, product.id, 1);
     } else {
-        cart.push({ ...product, quantity: 1 });
+        cart = [...cart, toCartItemSnapshot(product)];
     }
     saveCartToStorage();
     updateUI();
 }
 
 function changeCartQuantity(productId, delta) {
-    const itemIndex = cart.findIndex((item) => item.id === Number(productId));
-    if (itemIndex === -1) return;
+    const targetId = Number(productId);
+    const exists = cart.some((item) => item.id === targetId);
+    if (!exists) return;
 
-    cart[itemIndex].quantity += delta;
-    if (cart[itemIndex].quantity <= 0) {
-        cart.splice(itemIndex, 1);
-    }
+    cart = updateCartQuantityImmutable(cart, targetId, delta);
 
     saveCartToStorage();
     updateUI();
@@ -416,6 +436,10 @@ function saveOrderFormDraft() {
         clientPhone: document.getElementById("clientPhone")?.value || "",
         clientEmail: document.getElementById("clientEmail")?.value || "",
         orderPromo: document.getElementById("orderPromo")?.value || "",
+        deliveryCity: document.getElementById("deliveryCity")?.value || "",
+        deliveryBranch: document.getElementById("deliveryBranch")?.value || "",
+        paymentType: document.getElementById("paymentType")?.value || "card_online",
+        orderComment: document.getElementById("orderComment")?.value || "",
     };
     sessionStorage.setItem(DRAFT_ORDER_KEY, JSON.stringify(draftData));
 }
@@ -426,10 +450,30 @@ function restoreOrderFormDraft() {
 
     try {
         const draft = JSON.parse(rawDraft);
-        if (draft.clientName) document.getElementById("clientName").value = draft.clientName;
-        if (draft.clientPhone) document.getElementById("clientPhone").value = draft.clientPhone;
-        if (draft.clientEmail) document.getElementById("clientEmail").value = draft.clientEmail;
-        if (draft.orderPromo) document.getElementById("orderPromo").value = draft.orderPromo;
+        if (draft.clientName && document.getElementById("clientName")) {
+            document.getElementById("clientName").value = draft.clientName;
+        }
+        if (draft.clientPhone && document.getElementById("clientPhone")) {
+            document.getElementById("clientPhone").value = draft.clientPhone;
+        }
+        if (draft.clientEmail && document.getElementById("clientEmail")) {
+            document.getElementById("clientEmail").value = draft.clientEmail;
+        }
+        if (draft.orderPromo && document.getElementById("orderPromo")) {
+            document.getElementById("orderPromo").value = draft.orderPromo;
+        }
+        if (draft.deliveryCity && document.getElementById("deliveryCity")) {
+            document.getElementById("deliveryCity").value = draft.deliveryCity;
+        }
+        if (draft.deliveryBranch && document.getElementById("deliveryBranch")) {
+            document.getElementById("deliveryBranch").value = draft.deliveryBranch;
+        }
+        if (draft.paymentType && document.getElementById("paymentType")) {
+            document.getElementById("paymentType").value = draft.paymentType;
+        }
+        if (draft.orderComment && document.getElementById("orderComment")) {
+            document.getElementById("orderComment").value = draft.orderComment;
+        }
     } catch (error) {
         console.error("Помилка відновлення чернетки замовлення:", error);
     }
@@ -476,6 +520,14 @@ function completeCheckoutProcess(name, phone, email, promo) {
     }
 }
 
+const OrderServiceClass = window.OrderProcessingService;
+const orderService = OrderServiceClass ? new OrderServiceClass() : null;
+const dtoPreviewOutput = document.getElementById("dtoPreviewOutput");
+
+if (orderService) {
+    window.orderService = orderService;
+}
+
 if (orderForm) {
     orderForm.addEventListener("input", saveOrderFormDraft);
     restoreOrderFormDraft();
@@ -483,11 +535,11 @@ if (orderForm) {
     orderForm.addEventListener("submit", (event) => {
         event.preventDefault();
 
-        const formData = new FormData(orderForm);
-        const rawName = formData.get("clientName") || "";
-        const rawPhone = formData.get("clientPhone") || "";
-        const rawEmail = formData.get("clientEmail") || "";
-        const rawPromo = formData.get("orderPromo") || "";
+        const rawFormObject = Object.fromEntries(new FormData(orderForm).entries());
+        const rawName = String(rawFormObject.client_name ?? rawFormObject.clientName ?? "");
+        const rawPhone = String(rawFormObject.client_phone ?? rawFormObject.clientPhone ?? "");
+        const rawEmail = String(rawFormObject.client_email ?? rawFormObject.clientEmail ?? "");
+        const rawPromo = String(rawFormObject.promo_code ?? rawFormObject.orderPromo ?? "");
 
         const cleanName = rawName.trim().replace(/\s+/g, " ");
         const cleanPhone = rawPhone.replaceAll(/[\s()-]/g, "");
@@ -498,27 +550,67 @@ if (orderForm) {
             return;
         }
 
-        completeCheckoutProcess(cleanName, cleanPhone, cleanEmail, cleanPromo);
+        if (!orderService) {
+            completeCheckoutProcess(cleanName, cleanPhone, cleanEmail, cleanPromo);
+            return;
+        }
+
+        const normalizedFormData = {
+            ...rawFormObject,
+            client_name: cleanName,
+            client_phone: cleanPhone,
+            client_email: cleanEmail,
+            promo_code: cleanPromo,
+        };
+
+        try {
+            const orderDTO = orderService.buildOrderDTO(normalizedFormData, cart);
+            const requestConfig = orderService.prepareRequestPayload(orderDTO);
+            const formattedJson = JSON.stringify(orderDTO, null, 2);
+
+            window.lastOrderDTO = orderDTO;
+            console.log("ЛР №18 — Заморожений DTO:", orderDTO);
+            console.log("ЛР №18 — Payload для fetch():", requestConfig);
+
+            if (dtoPreviewOutput) {
+                dtoPreviewOutput.textContent = formattedJson;
+            }
+
+            const mockServerResponse = {
+                success: true,
+                status: 201,
+                data: {
+                    order_id: `ORD-${Date.now()}`,
+                    created_at: new Date().toISOString(),
+                },
+            };
+
+            const result = orderService.parseServerResponse(mockServerResponse);
+
+            if (result.success) {
+                alert(result.confirmationMessage);
+                cart = [];
+                saveCartToStorage();
+                updateCartSummary();
+                renderCartItems();
+                sessionStorage.removeItem(DRAFT_ORDER_KEY);
+                orderForm.reset();
+
+                if (typeof closeCartModal === "function") {
+                    closeCartModal();
+                }
+            } else {
+                alert(result.error);
+            }
+        } catch (error) {
+            console.error("Помилка підготовки замовлення:", error.message);
+            alert(error.message);
+        }
     });
 }
 
 const themeToggleBtn = document.getElementById("themeToggleBtn");
 
-function applyTheme(themeName) {
-    document.documentElement.classList.remove("dark-theme-preload");
-    const themeIcon = themeToggleBtn?.querySelector(".theme-icon");
-    const themeText = themeToggleBtn?.querySelector(".theme-text");
-
-    if (themeName === "dark") {
-        document.body.classList.add("dark-theme");
-        if (themeIcon) themeIcon.textContent = "☀️";
-        if (themeText) themeText.textContent = "Світла тема";
-    } else {
-        document.body.classList.remove("dark-theme");
-        if (themeIcon) themeIcon.textContent = "🌙";
-        if (themeText) themeText.textContent = "Темна тема";
-    }
-}
 
 function initTheme() {
     const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
@@ -555,7 +647,6 @@ window.addEventListener("storage", (event) => {
     }
 });
 
-// ===================== ЛР №17: стан каталогу =====================
 const CATALOG_DEFAULTS = Object.freeze({
     q: "",
     category: "all",
@@ -828,6 +919,32 @@ if (shareLinkBtn) {
             shareLinkBtn.textContent = originalText;
         }, 2000);
     });
+}
+
+function applyTheme(themeName) {
+    document.documentElement.classList.remove("dark-theme-preload");
+
+    const isDark = themeName === "dark";
+    const iconText = isDark ? "☀️" : "🌙";
+    const labelText = isDark ? "Світла тема" : "Темна тема";
+
+    document.body.classList.toggle("dark-theme", isDark);
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+
+    if (themeToggleBtn) {
+        themeToggleBtn.dataset.theme = isDark ? "dark" : "light";
+        themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+
+        const themeIcon = themeToggleBtn.querySelector(".theme-icon");
+        const themeText = themeToggleBtn.querySelector(".theme-text");
+
+        if (themeIcon && themeText) {
+            themeIcon.textContent = iconText;
+            themeText.textContent = labelText;
+        } else {
+            themeToggleBtn.textContent = `${iconText} ${labelText}`;
+        }
+    }
 }
 
 async function initShop() {
