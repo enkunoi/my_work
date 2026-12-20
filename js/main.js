@@ -62,136 +62,155 @@ const products = [
         category: "mousepads",
         image: "img/evolveMousePad.jpg",
     },
+];
 
-]
 let cart = [];
 let globalStoreProducts = [];
+let closeCartModal = null;
 
 async function fetchProducts() {
-  try {
-    const response = await fetch(
-      "https://fakestoreapi.com/products?limit=8",
-    );
+    try {
+        const response = await fetch("https://fakestoreapi.com/products?limit=8");
 
-    if (!response.ok) {
-      throw new Error(`HTTP помилка: ${response.status}`);
+        if (!response.ok) {
+            throw new Error(`HTTP помилка: ${response.status}`);
+        }
+
+        const realProducts = await response.json();
+        return realProducts;
+    } catch (error) {
+        console.error("Помилка завантаження товарів:", error.message);
+        throw error;
     }
-
-    const realProducts = await response.json();
-    return realProducts;
-  } catch (error) {
-    console.error("Помилка завантаження товарів:", error.message);
-    throw error;
-  }
 }
 
-const productsContainer = document.querySelector('.products-grid');
-
-productsContainer.addEventListener('click', (event) => {
-  if (event.target.classList.contains('btn-buy')) {
-    const productId = event.target.dataset.id; 
-    console.log('Клік по товару з ID:', productId);
-  }
-});
-
 const container = document.querySelector(".products-grid");
-container.addEventListener("click", (event) => {
-    if (event.target.classList.contains("btn-buy")) {
-        const productId = Number(event.target.dataset.id);
-        const selectedProduct = globalStoreProducts.find((p) => p.id === productId);
-        addToCart(selectedProduct);
-    }
-});
 
-container.addEventListener('dragstart', (event) => {
-  const card = event.target.closest('.product-card');
-  if (card) {
-    event.dataTransfer.setData('text/plain', card.dataset.id);
-    card.classList.add('dragging');
-  }
-});
+if (container) {
+    container.addEventListener("click", (event) => {
+        const buyButton = event.target.closest(".btn-buy");
+        if (buyButton) {
+            const productId = Number(buyButton.dataset.id);
+            const selectedProduct = globalStoreProducts.find((p) => p.id === productId);
+            addToCart(selectedProduct);
+        }
+    });
 
-container.addEventListener('dragend', (event) => {
-  const card = event.target.closest('.product-card');
-  if (card) {
-    card.classList.remove('dragging');
-  }
-});
+    container.addEventListener("dragstart", (event) => {
+        const card = event.target.closest(".product-card");
+        if (card) {
+            event.dataTransfer.setData("text/plain", card.dataset.id);
+            card.classList.add("dragging");
+        }
+    });
 
-const favoritesZone = document.getElementById('dropZone');
+    container.addEventListener("dragend", (event) => {
+        const card = event.target.closest(".product-card");
+        if (card) {
+            card.classList.remove("dragging");
+        }
+    });
+}
 
-favoritesZone.addEventListener('dragover', (event) => {
-  event.preventDefault(); 
-  favoritesZone.classList.add('drag-and-drop-zone');
-});
+const favoritesZone = document.getElementById("dropZone");
 
-favoritesZone.addEventListener('dragleave', () => {
-  favoritesZone.classList.remove('drag-and-drop-zone'); 
-});
+if (favoritesZone) {
+    favoritesZone.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        favoritesZone.classList.add("drag-over");
+    });
 
-favoritesZone.addEventListener('drop', (event) => {
-  event.preventDefault();
-  favoritesZone.classList.remove('drag-and-drop-zone');
+    favoritesZone.addEventListener("dragleave", () => {
+        favoritesZone.classList.remove("drag-over");
+    });
 
-  const productId = event.dataTransfer.getData('text/plain');
-       
-  favoritesZone.innerHTML += `<div class="fav-item">Товар #${productId}</div>`;
-});
+    favoritesZone.addEventListener("drop", (event) => {
+        event.preventDefault();
+        favoritesZone.classList.remove("drag-over");
+
+        const productId = event.dataTransfer.getData("text/plain");
+        if (!productId) return;
+
+        favoritesZone.innerHTML += `<div class="fav-item">Товар #${productId}</div>`;
+    });
+}
 
 function calculateTotal() {
-    return cart.reduce(
-        (total, item) => total + item.price * item.quantity,
-        0,
-    );
+    return cart.reduce((total, item) => total + item.price * item.quantity, 0);
+}
+
+function updateCartSummary() {
+    const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
+    const subtotalSum = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+    const cartBadge =
+        document.querySelector(".cart-counter") ||
+        document.getElementById("num") ||
+        document.getElementById("cartCountBadge");
+    const cartPriceElement =
+        document.getElementById("total") || document.getElementById("cartTotalPrice");
+    const modalTotalElement = document.getElementById("cartTotalSum");
+
+    if (cartBadge) cartBadge.textContent = totalItems;
+    if (cartPriceElement) cartPriceElement.textContent = `${subtotalSum.toFixed(2)} грн`;
+    if (modalTotalElement) modalTotalElement.textContent = `${subtotalSum.toFixed(2)} грн`;
+
+    return subtotalSum;
 }
 
 function renderCartItems() {
     const cartContainer = document.querySelector("#cartItemsContainer");
+    if (!cartContainer) return;
 
-    document.querySelector("#cartTotalSum").textContent = "$" + calculateTotal().toFixed(2);
+    updateCartSummary();
+
     if (cart.length === 0) {
         cartContainer.innerHTML = "<p>Кошик порожній</p>";
-        
         return;
     }
-    const html = cart
-        .map((item) => `
-            <div class="cart-item">
-                <img src="${item.image}" alt="${item.title}">
-                <h4>${item.title}</h4>
-                <p>$${item.price}</p>
-                <div>
-                <button data-id="${item.id}" data-action="minus">−</button>
-                <span>${item.quantity}</span>
-                <button data-id="${item.id}" data-action="plus">+</button>
-                </div>
-            </div>
-        `)
-        .join("");
-    cartContainer.innerHTML = html;
 
-    
+    const html = cart
+        .map(
+            (item) => `
+                <div class="cart-item">
+                    <img src="${item.image}" alt="${item.title}">
+                    <h4>${item.title}</h4>
+                    <p>$${item.price}</p>
+                    <div>
+                        <button type="button" data-id="${item.id}" data-action="minus">−</button>
+                        <span>${item.quantity}</span>
+                        <button type="button" data-id="${item.id}" data-action="plus">+</button>
+                    </div>
+                </div>
+            `,
+        )
+        .join("");
+
+    cartContainer.innerHTML = html;
 }
 
 function updateUI() {
-  const cartCounter = document.querySelector(".cart-counter");
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const cartCounter = document.querySelector(".cart-counter");
+    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  if (cartCounter) {
-    cartCounter.textContent = totalItems;
-  }
+    if (cartCounter) {
+        cartCounter.textContent = totalItems;
+    }
 
-  console.log("Поточний кошик:", cart);
-  console.log("Загальна сума:", calculateTotal(), "грн");
-  renderCartItems();
+    console.log("Поточний кошик:", cart);
+    console.log("Загальна сума:", calculateTotal(), "грн");
+    updateCartSummary();
+    renderCartItems();
 }
 
 function addToCart(product) {
+    if (!product) return;
+
     const existingItem = cart.find((item) => item.id === product.id);
-    if (existingItem) { 
-        existingItem.quantity +=1;
+    if (existingItem) {
+        existingItem.quantity += 1;
     } else {
-        cart.push({ ...product, quantity:1});
+        cart.push({ ...product, quantity: 1 });
     }
     updateUI();
 }
@@ -200,6 +219,7 @@ function initCartModal() {
     const cartButton = document.querySelector("#cartBtn");
     const cartOverlay = document.getElementById("cartOverlay");
     const closeBtn = document.getElementById("closeCartBtn");
+    if (!cartButton || !cartOverlay || !closeBtn) return;
 
     function openCartModal(event) {
         event.preventDefault();
@@ -207,9 +227,9 @@ function initCartModal() {
         renderCartItems();
     }
 
-    function closeCartModal() {
+    closeCartModal = function () {
         cartOverlay.classList.add("hidden");
-    }
+    };
 
     cartButton.addEventListener("click", openCartModal);
     closeBtn.addEventListener("click", closeCartModal);
@@ -218,41 +238,181 @@ function initCartModal() {
     });
 }
 
-async function initShop() {
+function renderProducts(productsToDisplay) {
+    const grid = document.querySelector(".products-grid");
+    if (!grid) return;
 
-    initCartModal();
+    if (!productsToDisplay || productsToDisplay.length === 0) {
+        grid.innerHTML = '<p class="no-products">Товарів не знайдено</p>';
+        return;
+    }
 
-    const loader = document.getElementById("loader");
-    const container = document.querySelector(".products-grid");
-
-    loader.classList.remove("hidden");
-    container.innerHTML = "";
-
-    try {
-        const data = await fetchProducts();
-
-        globalStoreProducts = data;
-
-        loader.classList.add("hidden");
-
-
-        const htmlString = data
-            .map(
-                (product) => `
-                    <article class="product-card" draggable="true" data-id="${product.id}">
-                    <img src="${product.image}" alt="${product.title}">
+    grid.innerHTML = productsToDisplay
+        .map(
+            (product) => `
+                <article class="product-card" draggable="true" data-id="${product.id}">
+                    <img src="${product.image}" alt="${product.title}" draggable="false">
                     <h3>${product.title}</h3>
                     <p class="price">$${product.price}</p>
                     <button class="btn btn-buy" data-id="${product.id}">Купити</button>
                 </article>
-                `,
-            )
-            .join("");
+            `,
+        )
+        .join("");
+}
 
-        container.innerHTML = htmlString;
+const searchInput = document.getElementById("searchInput");
+const searchResultCount = document.getElementById("searchResultCount");
+
+if (searchInput) {
+    searchInput.addEventListener("input", (event) => {
+        const searchQuery = event.target.value.trim().toLowerCase();
+
+        const matchedProducts = globalStoreProducts.filter((product) =>
+            product.title.toLowerCase().includes(searchQuery),
+        );
+
+        if (searchResultCount) {
+            searchResultCount.textContent =
+                searchQuery.length > 0 ? `Знайдено товарів: ${matchedProducts.length}` : "";
+        }
+
+        renderProducts(matchedProducts);
+    });
+}
+
+function validateCheckoutForm(name, phone, email) {
+    let isValid = true;
+
+    const nameError = document.getElementById("nameError");
+    const phoneError = document.getElementById("phoneError");
+    const emailError = document.getElementById("emailError");
+
+    if (nameError) nameError.textContent = "";
+    if (phoneError) phoneError.textContent = "";
+    if (emailError) emailError.textContent = "";
+
+    const words = name.split(" ").filter(Boolean);
+    if (words.length < 2 || name.length < 5) {
+        if (nameError) {
+            nameError.textContent = "Введіть повне ім'я та прізвище (щонайменше 2 слова).";
+        }
+        isValid = false;
+    }
+
+    const phonePattern = /^\+?380\d{9}$/;
+    if (!phonePattern.test(phone)) {
+        if (phoneError) {
+            phoneError.textContent = "Введіть коректний номер у форматі +380XXXXXXXXX.";
+        }
+        isValid = false;
+    }
+
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailPattern.test(email)) {
+        if (emailError) {
+            emailError.textContent = "Введіть дійсну поштову адресу (наприклад, user@mail.com).";
+        }
+        isValid = false;
+    }
+
+    return isValid;
+}
+
+function completeCheckoutProcess(name, phone, email, promo) {
+    if (cart.length === 0) {
+        alert("Ваш кошик порожній! Спочатку додайте товари до кошика.");
+        return;
+    }
+
+    const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+    let discountPercent = 0;
+    if (promo === "SALE10") {
+        discountPercent = 10;
+    }
+
+    const discountAmount = Math.round(subtotal * (discountPercent / 100));
+    const finalAmount = Math.max(0, subtotal - discountAmount);
+
+    const orderData = {
+        customer: {
+            name,
+            phone,
+            email,
+        },
+        items: cart.map((item) => ({
+            id: item.id,
+            title: item.title,
+            quantity: item.quantity,
+            price: item.price,
+            cost: Number((item.price * item.quantity).toFixed(2)),
+        })),
+        promoCode: promo || null,
+        discountAmount,
+        totalToPay: Number(finalAmount.toFixed(2)),
+        createdAt: new Date().toISOString(),
+    };
+
+    console.log("Замовлення сформовано (JSON Payload):", orderData);
+    alert(`Дякуємо, ${name}! Замовлення на суму ${finalAmount} грн успішно прийнято.`);
+
+    cart = [];
+    updateCartSummary();
+    renderCartItems();
+    if (orderForm) orderForm.reset();
+
+    if (typeof closeCartModal === "function") {
+        closeCartModal();
+    }
+}
+
+const orderForm = document.getElementById("checkoutOrderForm");
+if (orderForm) {
+    orderForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const formData = new FormData(orderForm);
+
+        const rawName = formData.get("clientName") || "";
+        const rawPhone = formData.get("clientPhone") || "";
+        const rawEmail = formData.get("clientEmail") || "";
+        const rawPromo = formData.get("orderPromo") || "";
+
+        const cleanName = rawName.trim().replace(/\s+/g, " ");
+        const cleanPhone = rawPhone.replaceAll(/[\s()-]/g, "");
+        const cleanEmail = rawEmail.trim().toLowerCase();
+        const cleanPromo = rawPromo.trim().toUpperCase();
+
+        const isFormValid = validateCheckoutForm(cleanName, cleanPhone, cleanEmail);
+        if (!isFormValid) {
+            return;
+        }
+
+        completeCheckoutProcess(cleanName, cleanPhone, cleanEmail, cleanPromo);
+    });
+}
+
+async function initShop() {
+    initCartModal();
+
+    const loader = document.getElementById("loader");
+    const grid = document.querySelector(".products-grid");
+
+    if (loader) loader.classList.remove("hidden");
+    if (grid) grid.innerHTML = "";
+
+    try {
+        const data = await fetchProducts();
+        globalStoreProducts = data;
+        if (loader) loader.classList.add("hidden");
+        renderProducts(data);
+        updateCartSummary();
     } catch (error) {
-        loader.classList.add("hidden");
-        container.innerHTML = `<p class="error">Помилка: ${error.message}</p>`;
+        if (loader) loader.classList.add("hidden");
+        if (grid) {
+            grid.innerHTML = `<p class="error">Помилка: ${error.message}</p>`;
+        }
     }
 }
 
