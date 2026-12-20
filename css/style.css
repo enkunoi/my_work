@@ -447,4 +447,95 @@ footer {
 .cart-item p {
   white-space: nowrap;
 }
+:root {
+  --bg-primary: #f8f9fa;
+  --bg-card: #ffffff;
+  --text-main: #212529;
+  --text-muted: #6c757d;
+  --border-color: #dee2e6;
+  --accent-color: #007bff;
+  --modal-bg: rgba(0, 0, 0, 0.6);
+}
 
+body.dark-theme,
+html.dark-theme-preload body {
+  --bg-primary: #121212;
+  --bg-card: #1e1e1e;
+  --text-main: #f1f3f5;
+  --text-muted: #adb5bd;
+  --border-color: #343a40;
+  --accent-color: #339af0;
+  --modal-bg: rgba(0, 0, 0, 0.85);
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-main);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.product-card,
+.modal-window,
+.drag-and-drop-zone {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+}
+
+.btn-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+body.dark-theme .sidebar,
+html.dark-theme-preload body .sidebar {
+  background-color: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+body.dark-theme .btn-cart,
+html.dark-theme-preload body .btn-cart {
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+body.dark-theme .btn-cart:hover,
+html.dark-theme-preload body .btn-cart:hover {
+  background-color: #2a2a2a;
+  color: var(--text-main);
+}
+
+body.dark-theme .btn-cart svg,
+html.dark-theme-preload body .btn-cart svg {
+  stroke: var(--text-main);
+}
+
+body.dark-theme #searchInput,
+html.dark-theme-preload body #searchInput {
+  background-color: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-color) !important;
+}
+
+body.dark-theme .hero a,
+html.dark-theme-preload body .hero a {
+  color: #ffffff;
+}
+body.dark-theme .header,
+body.dark-theme footer,
+html.dark-theme-preload body .header,
+html.dark-theme-preload body footer {
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}

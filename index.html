@@ -10,6 +10,16 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/form.css">
+    <script>
+    (function () {
+        const savedTheme = localStorage.getItem('techshop_theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = savedTheme || (prefersDark ? 'dark' : 'light');
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark-theme-preload');
+        }
+    })();
+</script>
 </head>
 <body>
 
@@ -53,6 +63,12 @@
                     </svg>
                     <span>Контакти</span>
                 </a>
+            </li>
+            <li>
+                <button type="button" id="themeToggleBtn" class="btn btn-theme" aria-label="Перемкнути тему">
+                    <span class="theme-icon">🌙</span>
+                    <span class="theme-text">Темна тема</span>
+                </button>
             </li>
             <li>
                 <a href="chekout.html" class="btn-cart" id="cartBtn"> 
