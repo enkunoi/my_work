@@ -482,19 +482,53 @@ body {
   color: var(--text-main);
 }
 
+.main-nav .nav-list > li {
+  display: flex;
+  align-items: stretch;
+}
+
 .btn-theme {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 8px 14px;
+  padding: 10px 18px;
+  min-height: 44px;
   background-color: var(--bg-card);
   color: var(--text-main);
   border: 1px solid var(--border-color);
   border-radius: 6px;
+  font-family: var(--font-main);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
   cursor: pointer;
-  font-size: 14px;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
+.btn-theme svg,
+.btn-theme .theme-icon {
+  flex-shrink: 0;
+}
+
+.btn-theme:hover {
+  background-color: #e5e7eb;
+  color: var(--text-dark);
+}
+
+body.dark-theme .btn-theme,
+html.dark-theme-preload body .btn-theme {
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+body.dark-theme .btn-theme:hover,
+html.dark-theme-preload body .btn-theme:hover {
+  background-color: #2a2a2a;
+  color: var(--text-main);
+}
 body.dark-theme .sidebar,
 html.dark-theme-preload body .sidebar {
   background-color: var(--bg-card);
@@ -613,4 +647,116 @@ html.dark-theme-preload body footer {
 .page-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.dto-preview-box {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  text-align: left;
+}
+
+.dto-preview-box summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.dto-preview-code {
+  box-sizing: border-box;
+  margin: 10px 0 0;
+  padding: 10px;
+  max-height: 220px;
+  overflow: auto;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-main);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dto-copy-btn {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dto-copy-btn:hover {
+  border-color: var(--accent-color);
+}
+
+.promo-section {
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 0 16px;
+}
+
+.promo-swiper {
+    padding: 12px 4px 40px;
+    --swiper-theme-color: var(--accent-color, #2563eb);
+    --swiper-navigation-size: 24px;
+}
+
+.promo-card {
+    position: relative;
+    box-sizing: border-box;
+    min-height: 170px;
+    padding: 20px;
+    border-radius: 12px;
+    background-color: var(--card-bg, var(--bg-secondary, #ffffff));
+    color: var(--text-main, var(--text-primary, #1f2937));
+    border: 1px solid var(--border-color, #e5e7eb);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.promo-badge {
+    display: inline-block;
+    width: fit-content;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    background-color: var(--accent-color, #2563eb);
+    color: #ffffff;
+}
+
+.ui-icon {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.btn-cart,
+.theme-toggle-btn,
+.btn-theme,
+.btn-buy,
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+body.dark-theme .promo-card {
+    background-color: #1e293b;
+    color: #f8fafc;
+    border-color: #334155;
 }
