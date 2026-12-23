@@ -698,3 +698,65 @@ html.dark-theme-preload body footer {
 .dto-copy-btn:hover {
   border-color: var(--accent-color);
 }
+
+.promo-section {
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 0 16px;
+}
+
+.promo-swiper {
+    padding: 12px 4px 40px;
+    --swiper-theme-color: var(--accent-color, #2563eb);
+    --swiper-navigation-size: 24px;
+}
+
+.promo-card {
+    position: relative;
+    box-sizing: border-box;
+    min-height: 170px;
+    padding: 20px;
+    border-radius: 12px;
+    background-color: var(--card-bg, var(--bg-secondary, #ffffff));
+    color: var(--text-main, var(--text-primary, #1f2937));
+    border: 1px solid var(--border-color, #e5e7eb);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.promo-badge {
+    display: inline-block;
+    width: fit-content;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    background-color: var(--accent-color, #2563eb);
+    color: #ffffff;
+}
+
+.ui-icon {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.btn-cart,
+.theme-toggle-btn,
+.btn-theme,
+.btn-buy,
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+body.dark-theme .promo-card {
+    background-color: #1e293b;
+    color: #f8fafc;
+    border-color: #334155;
+}
